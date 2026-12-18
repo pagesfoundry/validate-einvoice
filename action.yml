@@ -1,0 +1,42 @@
+name: PagesFoundry e-invoice validation
+description: Validate committed Factur-X/ZUGFeRD PDFs and CII/UBL XML invoices against EN 16931 with the PagesFoundry API.
+author: PagesFoundry
+branding:
+  icon: check-square
+  color: blue
+inputs:
+  api-key:
+    description: A PagesFoundry API key (store it as a repository secret). A test key works and is not billed.
+    required: true
+  paths:
+    description: Newline-separated glob patterns of the invoices to check (`**` matches any folder).
+    required: false
+    default: |
+      invoices/**/*.xml
+      invoices/**/*.pdf
+  base-url:
+    description: API base URL.
+    required: false
+    default: https://api.pagesfoundry.com
+  fail-on-empty:
+    description: Fail when the patterns match no file.
+    required: false
+    default: "true"
+outputs:
+  checked:
+    description: Number of files checked.
+    value: ${{ steps.validate.outputs.checked }}
+  failed:
+    description: Number of files that did not pass.
+    value: ${{ steps.validate.outputs.failed }}
+runs:
+  using: composite
+  steps:
+    - id: validate
+      shell: bash
+      env:
+        PF_API_KEY: ${{ inputs.api-key }}
+        PF_PATHS: ${{ inputs.paths }}
+        PF_BASE_URL: ${{ inputs.base-url }}
+        PF_FAIL_ON_EMPTY: ${{ inputs.fail-on-empty }}
+      run: python3 -I "$GITHUB_ACTION_PATH/validate.py"
